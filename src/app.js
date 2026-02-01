@@ -15,6 +15,8 @@ app.get("/api/test", auth, (req, res) => {
 });
 app.use("/api/admin", require("./routes/admin.routes"));
 app.use("/api/teacher", require("./routes/teacher.routes"));
+app.use("/api/public", require("./routes/public.routes"));
+
 
 
 
