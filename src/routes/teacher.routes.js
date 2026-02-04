@@ -6,6 +6,8 @@ const ClassRoom = require("../models/ClassRoom");
 const Enrollment = require("../models/Enrollment");
 const Attendance = require("../models/Attendance");
 const Marks = require("../models/Marks");
+const DailyAttendance = require("../models/DailyAttendance");
+const StudentAttendance = require("../models/StudentAttendance");
 
 const router = express.Router();
 
@@ -50,6 +52,34 @@ router.post("/marks", auth, role("teacher"), async (req, res) => {
 
   res.json(record);
 });
+
+
+
+router.post("/bulk-attendance", auth, role("teacher"), async (req, res) => {
+  const { date, records } = req.body;
+
+  for (let r of records) {
+    if (r.status === "P") {
+      await StudentAttendance.updateOne(
+        { enrollmentId: r.enrollmentId },
+        { $inc: { totalPresent: 1 } },
+        { upsert: true }
+      );
+    } else {
+      await StudentAttendance.updateOne(
+        { enrollmentId: r.enrollmentId },
+        {
+          $inc: { totalAbsent: 1 },
+          $push: { absentDates: { date: new Date(date) } }
+        },
+        { upsert: true }
+      );
+    }
+  }
+
+  res.json({ msg: "Attendance saved (count-based model)" });
+});
+
 
 
 module.exports = router;
