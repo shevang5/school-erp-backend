@@ -35,7 +35,11 @@ router.post("/academic-year", auth, role("admin"), async (req, res) => {
 
 
 router.post("/teacher", auth, role("admin"), async (req, res) => {
-  const { name, email, password, phone } = req.body;
+  const { name, email, password, phone, subject } = req.body;
+
+  if (!name || !email || !password || !subject) {
+    return res.status(400).json({ msg: "Name, email, password and subject are required" });
+  }
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -49,11 +53,28 @@ router.post("/teacher", auth, role("admin"), async (req, res) => {
   const teacher = await Teacher.create({
     userId: user._id,
     name,
-    phone
+    phone,
+    subject,   // ✅ now stored properly
   });
 
   res.json({ user, teacher });
 });
+
+router.get("/teachers", auth, role("admin"), async (req, res) => {
+  const teachers = await Teacher.find().populate("userId", "email role");
+
+  res.json(
+    teachers.map(t => ({
+      _id: t._id,
+      name: t.name,
+      phone: t.phone,
+      subject: t.subject,
+      email: t.userId?.email
+    }))
+  );
+});
+
+
 
 
 
